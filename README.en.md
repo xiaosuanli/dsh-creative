@@ -47,7 +47,7 @@ Desktop and Web use **the same plugin package**, but install it into different p
 Stop the running Web service, then run in a system terminal:
 
 ```sh
-dsh plugin --profile web add @xiaosuanli/dsh-plugin@1.0.4
+dsh plugin --profile web add @xiaosuanli/dsh-plugin@1.0.7
 dsh web
 ```
 
@@ -55,11 +55,11 @@ Start the Web service and refresh the browser.
 
 ### Desktop (Windows)
 
-The easiest option is to install `@xiaosuanli/dsh-plugin@1.0.4` from the **Plugins (插件)** page on the left side of the app. To use the command line, first start Desktop once to complete initialization, then quit it completely from the app menu or system tray. Install into the `desktop` profile using the `dsh` bundled with Desktop. For the default Windows installation path, run in system PowerShell:
+The easiest option is to install `@xiaosuanli/dsh-plugin@1.0.7` from the **Plugins (插件)** page on the left side of the app. To use the command line, first start Desktop once to complete initialization, then quit it completely from the app menu or system tray. Install into the `desktop` profile using the `dsh` bundled with Desktop. For the default Windows installation path, run in system PowerShell:
 
 ```powershell
 $dsh = "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd"
-& $dsh plugin --profile desktop add @xiaosuanli/dsh-plugin@1.0.4
+& $dsh plugin --profile desktop add @xiaosuanli/dsh-plugin@1.0.7
 ```
 
 Replace the path if you installed Desktop elsewhere, then reopen Desktop. Use the bundled CLI to manage the Desktop profile; a separate npm-installed `dsh` cannot manage it. See the [official Desktop installation instructions](https://github.com/deepseek-ai/deepseek-harness/blob/master/apps/desktop/README.md#bundled-command-runtime).
@@ -68,7 +68,9 @@ If the chat command tool reports `0xC0000142` even for simple commands, stop ret
 
 ## Update or uninstall
 
-Under **Settings → Xiaosuanli → Plugin Management (设置 → 小算狸 → 插件管理)**, you can view the version, check for updates, and uninstall. Version 1.0.4 fixes failed updates and inactive update buttons for installed plugins. If an update fails, select **Check for updates (检查更新)** to fetch a new candidate and try again. The buttons in versions 1.0.2 and 1.0.3 require a one-time upgrade first; use the installation command for your profile above, without uninstalling first. After updating, quit and reopen DSH completely; for Web, restart the service. If the management entry is unavailable, run the installation command for your profile again to update to 1.0.4.
+Version 1.0.7 loads the tools authorized for your account. When batch image generation is available on the connected service, you can submit images for multiple character, scene, or prop cards in one chapter.
+
+Under **Settings → Xiaosuanli → Plugin Management (设置 → 小算狸 → 插件管理)**, you can view the version, check for updates, and uninstall. Version 1.0.4 fixes failed updates and inactive update buttons for installed plugins. If an update fails, select **Check for updates (检查更新)** to fetch a new candidate and try again. The buttons in versions 1.0.2 and 1.0.3 require a one-time upgrade first; use the installation command for your profile above, without uninstalling first. After updating, quit and reopen DSH completely; for Web, restart the service. If the management entry is unavailable, run the installation command for your profile again to update to 1.0.7.
 
 Uninstalling requires confirmation. If DSH refuses to remove a running plugin, completely quit the app or stop the Web service first, then run in a system terminal:
 

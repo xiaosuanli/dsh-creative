@@ -79,7 +79,9 @@ selection 默认不附目录和连线；只有核对连接时才传 includeConne
 
 `resource_update` 的 description 保存设定，imagePrompt 保存实际生图提示词。人物/物品未自定义 imagePrompt 时优先使用产品默认设定图版式；自定义时人物为白底横向头像与正侧背无头身体设定，物品为白底独立完整物品。视觉风格贯穿卡片、镜头和生成参数。
 
-通过 `image_generate` 提交必要图片，记录每个任务；完整成片流程需要等待图片成功并已绑定。`image_status` 返回成功但绑定冲突时，用最新版本和 `image_bind` 复用原图。用 `resource_bind` 补缺少的同章节资源连接；已有图片但未连接不能称为视频已经采用。
+同章节多张资源卡生图时，若工具目录提供 `image_generate_batch`，每批最多 20 张同模型卡片。已知资源 ID 和版本即可提交，需定位时用 `project_get(scope=search, resourceKind=...)`。沿用卡片提示词时省略 `items[].prompt`。记录逐卡任务，将待确认的批次按原 requestId、原版本和完整参数重试。单卡或当前环境只提供单卡生图时使用 `image_generate`。
+
+完整成片流程需要等待图片成功并已绑定。`image_status` 返回成功但绑定冲突时，用最新版本和 `image_bind` 复用原图。用 `resource_bind` 补缺少的同章节资源连接；已有图片但未连接不能称为视频已经采用。
 
 ## 视频制作与结果选择
 
