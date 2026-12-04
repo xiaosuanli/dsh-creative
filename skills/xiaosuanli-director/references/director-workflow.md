@@ -47,13 +47,25 @@
 
 当前对话只处理已打开的一章；多章节源文先确认本章范围，其它章节分别开新对话。本章删除、复制、排序和锁定使用 `canvas_edit`；删除或解锁须用户明确要求。已解析正文不能直接覆盖，单分镜重新解析使用 `story_reparse`。工具缺失时说明当前缺项并保留已有结果。
 
+## 快速定位与局部修改
+
+用户修改已有节点参数时，用最少调用完成：已知节点ID就直接用 `project_get(scope=selection, nodes=[{kind,id}], fields=[所需字段])`；需要按名称定位时先用 `project_get(scope=search, query=名称, kind=resource/video/act)`，按 matches 的真实ID继续。查询支持 offset/limit，不能把第一页当作全部。只需刷新版本时用 `scope=version`。
+
+一次修改多个节点使用 `node_update_batch(updates=[{kind,nodeId,待改字段}])`，同章最多20项且一次原子保存。资源生图提示词为 imagePrompt，视频描述为 description，幕描述存于 summary。只传用户要求修改的字段，成功后直接沿用回执 currentVersion；无须在每项编辑后读取整章。单节点仍可使用 node_update/resource_update。已知明确新值时无须先读旧正文。
+
+默认回执只给 disposition、entityId/currentVersion、changedFields 或 updates；不会重复整章正文。REPLAYED 表示原请求已处理，resultVersion（若有）是原操作版本，currentVersion 是当前版本；不因此再次写入。版本冲突时只重读相关节点，核对人工修改后再提交新的明确编辑。
+
+selection 默认不附目录和连线；只有核对连接时才传 includeConnections=true。完整章节正文使用 scope=full。任务默认只返回状态、进度、必要产物及 results 中用于 result_select 的真实结果ID；需要诊断运行详情或复核清单时，对 task_get/import_get/director_get/export_get 显式传 scope=full，不把全量详情作为每次轮询的默认值。
+
+文档可用 `resource_bind(resourceId=文档ID, nodeId=图片资源ID, targetKind=resource)` 连接本章图片资源；生成时按连线顺序追加各文档正文，不改写目标自身的 imagePrompt。默认 targetKind=video 保持素材到视频连接。修改提示词或连线不会自动提交收费生成。
+
 ## 共享卡片组与本章编辑
 
 用户提到共享卡片组、共享人物卡或共享素材时，先用 `library_list(chapterId)` 查询当前章节所属剧本的共享库，再根据返回的名称和 ID 选择。该范围不等于任意工程或其他账号的素材库。不要仅凭本章资源列表为空就判断共享库不可用。
 
 用 `library_manage(action=import)` 将 `libraryResourceId` 导入本章。替换已有卡片时传本章 `resourceId`，保留原连接、图片历史和音色；只有额外绑定到视频分镜时才传视频 `nodeId`。读回最新工程确认卡片与连接。共享库 `update` 会影响引用章节，执行前说明影响范围；`detach` 可保留本章素材并解除共享关联，删除仅在用户明确要求且无引用时执行。
 
-用户要求断开素材卡与视频的连接时，先用 `project_get` 默认概览读取本章 `connections` 和最新版本，按 `from` 素材与 `to` 视频核对目标，再调用 `canvas_edit(action=delete, kind=connection, nodeId=<连线自身的id>)`。`nodeId` 是连线 ID，不是素材或视频 ID；每次写入使用当前版本。读回确认指定连线已消失，素材卡、视频和其他连线仍在。章节权限或工具不可用时如实说明，不能声称已解除。
+用户要求断开素材卡与视频的连接时，先用 `project_get(scope=selection, nodes=[{kind:"resource",id:素材ID}], includeConnections=true)` 读取邻接 `connections` 和最新版本，按 `from` 素材与 `to` 视频核对目标，再调用 `canvas_edit(action=delete, kind=connection, nodeId=<连线自身的id>)`。`nodeId` 是连线 ID，不是素材或视频 ID；每次写入使用当前版本。读回确认指定连线已消失，素材卡、视频和其他连线仍在。章节权限或工具不可用时如实说明，不能声称已解除。
 
 `media_edit` 管理已有素材图、音色和首尾帧；`video_configure` 调整视频模式与参数。参数和可选动作以工具 Schema 为准，已有可用素材直接复用，不重复收费生成。`canvas_history` 查询版本，用户要求恢复时使用 `canvas_restore`；完成后刷新工程版本。
 
@@ -75,7 +87,7 @@
 
 解析后的资源卡是占位，视频入口不会代你生成参考图。先确认已连接必需素材均有实际图片且已绑定，再读回最新版本、节点时长、参考绑定与顺序。准备计划时保存输入快照，后续补绑不自动改变原计划；恢复时核对原任务实际采用的版本和素材。单镜用 `video_generate`，明确章节/幕范围可用 `generation_start`；显式使用用户要求的 resolution/aspectRatio。补齐缺失或更新新剧情时采用 `incremental:true`，保留未变化的成功片段。需要整幕重新导演时才用 `director_start`，它可能已提交素材和视频，不重复提交相同范围。
 
-`task_get` 查询原视频任务。生成成功后核对 `selectedResultId`；尚未选用时，从 `generation.attempts[].videoResultId` 获取与 nodeId 对应的真实成功结果，用 `result_select` 选择。绑定冲突通过选择原结果恢复，不重做收费生成。
+`task_get` 查询原视频任务。生成成功后核对 `selectedResultId`；尚未选用时，从 `results[]` 的 nodeId/resultId 获取对应的真实成功结果，用 `result_select` 选择。绑定冲突通过选择原结果恢复，不重做收费生成。
 
 ## 异步继续与成片终点
 
