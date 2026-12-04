@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { ConnectError, origin, request } from './http.mjs';
-import { operations } from './operations.mjs';
+import { isBusinessOperation } from './operations.mjs';
 export { ConnectError } from './http.mjs';
 
 // Store belongs to the host. get/set/delete handle JSON values in a private credential store.
@@ -147,7 +147,7 @@ export class DirectorConnect {
     if (result?.clientId !== grant.clientId || result.channel !== grant.channel || result.projectId !== grant.projectId || !Array.isArray(result.tools)) {
       throw new ConnectError('INVALID_CAPABILITIES', '服务能力与当前授权不匹配');
     }
-    return { ...result, tools: result.tools.filter(tool => operations.has(tool.operation) && tool.inputSchema?.type === 'object') };
+    return { ...result, tools: result.tools.filter(tool => isBusinessOperation(tool?.operation) && tool.inputSchema?.type === 'object') };
   }
 
   #conversationKey(conversationId) {
@@ -242,7 +242,7 @@ export class DirectorConnect {
   }
 
   async execute(operation, args, { signal, conversationId, userTurnId } = {}) {
-    if (!operations.has(operation) || !args || typeof args !== 'object' || Array.isArray(args)) {
+    if (!isBusinessOperation(operation) || !args || typeof args !== 'object' || Array.isArray(args)) {
       throw new ConnectError('INVALID_OPERATION', '不支持的导演操作');
     }
     const grant = await this.#conversationGrant(conversationId);

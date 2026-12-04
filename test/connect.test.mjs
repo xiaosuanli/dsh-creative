@@ -32,7 +32,7 @@ function fixture({ storeValues = new Map(), client = { id: 'xiaosuanli-dsh', cha
     if (url.endsWith('/token')) data = grant;
     if (url.endsWith('/capabilities')) data = { clientId: client.id, channel: client.channel, projectId: project,
       ...(actor ? { chapterId: actor.chapterId, sessionId: actor.authorizationId, canWrite: true } : {}),
-      tools: [...extraTools, { operation: 'node_update', inputSchema: { type: 'object' } }, { operation: 'shell', inputSchema: { type: 'object' } }] };
+      tools: [...extraTools, { operation: 'node_update', inputSchema: { type: 'object' } }, { operation: 'invalid/path', inputSchema: { type: 'object' } }] };
     if (url.endsWith('/account')) data = { clientId: client.id, channel: client.channel, projectId: project, username: 'user', credits: { availableCredits: 12 } };
     return { ok: true, json: async () => ({ code: 200, data }) };
   };
@@ -76,7 +76,7 @@ test('tools preserve original request/version and reject identity or project ove
   const count = f.calls.length;
   await assert.rejects(f.execute('node_update', { ...args, projectId: 'foreign' }), { code: 'INVALID_ARGUMENTS' });
   await assert.rejects(f.execute('node_update', { ...args, clientId: 'foreign' }), { code: 'INVALID_ARGUMENTS' });
-  await assert.rejects(f.execute('shell', {}), { code: 'INVALID_OPERATION' });
+  await assert.rejects(f.execute('invalid/path', {}), { code: 'INVALID_OPERATION' });
   assert.equal(f.calls.length, count);
   assert.deepEqual((await f.connect.capabilities()).tools.map(t => t.operation), ['node_update']);
 });
